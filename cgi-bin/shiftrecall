@@ -1,0 +1,18 @@
+#!/bin/sh
+# 时移取流（复用回看链）：/cgi-bin/shiftrecall?code=<频道code>&off=<向前秒数>
+echo "Content-Type: video/mp2t"
+echo "Cache-Control: no-store"
+echo ""
+CODE=""
+OFF="0"
+IFS='&'
+for kv in $QUERY_STRING; do
+  case "$kv" in
+    code=*) CODE=${kv#code=} ;;
+    off=*) OFF=${kv#off=} ;;
+  esac
+done
+unset IFS
+case "$CODE" in *[!0-9]*) CODE="" ;; esac
+[ -z "$CODE" ] && exit 0
+exec python3 /usr/bin/shift_recall.py "$CODE" "$OFF"

@@ -1,0 +1,85 @@
+#!/bin/sh
+ST=/etc/iptv_studio
+mkdir -p $ST
+[ -f $ST/disabled.list ] || : > $ST/disabled.list
+[ -f $ST/groups_show.txt ] || printf '收藏\n央视\n卫视\nBTV\n特色\n剧场\n标清\n' > $ST/groups_show.txt
+TAB=$(printf '\t')
+
+case "$QUERY_STRING" in
+  action=groups)
+    printf 'Content-Type: application/json
+Cache-Control: no-store
+
+'
+    if [ "$REQUEST_METHOD" = "POST" ]; then
+      python3 /usr/bin/iptv-groups-set.py /etc/iptv_studio/groups_show.txt
+      printf '{"ok":true}'
+    else
+      ALLG=$(python3 /usr/bin/iptv-groups-all.py 2>/dev/null)
+      [ -n "$ALLG" ] || ALLG='["收藏","央视","卫视","BTV","特色","剧场","标清"]'
+      printf '{"all":%s,"show":[' "$ALLG"
+      first=1
+      while IFS= read -r g; do
+        [ -z "$g" ] && continue
+        [ $first -eq 0 ] && printf ','
+        first=0
+        printf '"%s"' "$g"
+      done < $ST/groups_show.txt
+      printf ']}'
+    fi
+    ;;
+  action=rgroups)
+    printf 'Content-Type: application/json
+Cache-Control: no-store
+
+'
+    if [ "$REQUEST_METHOD" = "POST" ]; then
+      python3 /usr/bin/iptv-groups-set.py /etc/iptv_studio/groups_show_recall.txt
+      printf '{"ok":true}'
+    else
+      if [ ! -f $ST/groups_show_recall.txt ]; then
+        printf '央视\n卫视\nBTV\n特色\n剧场\n' > $ST/groups_show_recall.txt
+      fi
+      printf '{"all":["央视","卫视","BTV","特色","剧场"],"show":['
+      first=1
+      while IFS= read -r g; do
+        [ -z "$g" ] && continue
+        [ $first -eq 0 ] && printf ','
+        first=0
+        printf '"%s"' "$g"
+      done < $ST/groups_show_recall.txt
+      printf ']}'
+    fi
+    ;;
+  action=list)
+    LIST=/www/iptv/channels-index.json
+    [ -s "$LIST" ] || python3 /usr/bin/iptv-list-build.py "$LIST" >/dev/null 2>&1
+    printf 'Content-Type: application/json
+Cache-Control: no-store
+
+'
+    cat "$LIST" 2>/dev/null || printf '{"channels":[]}'
+    ;;
+  action=save)
+    body=$(cat)
+    skip=$(printf '%s' "$body" | sed -n 's/.*disabled=\([^&]*\).*/\1/p' | sed -e 's/%3A/:/g' -e 's/%3a/:/g' -e 's/%2C/,/g' -e 's/%2c/,/g')
+    if [ -n "$skip" ]; then
+      printf '%s' "$skip" | tr ',' '\n' | grep -v '^$' > $ST/disabled.list
+    else
+      : > $ST/disabled.list
+    fi
+    /usr/bin/iptv_refresh.sh >/dev/null 2>&1
+    printf 'Content-Type: application/json
+Cache-Control: no-store
+
+'
+    n=$(grep -c '#EXTINF' /www/iptv/channels.m3u 2>/dev/null)
+    printf '{"ok":true,"count":%s}' "${n:-0}"
+    ;;
+  *)
+    printf 'Content-Type: application/json
+
+'
+    printf '{"ok":false,"error":"unknown action"}'
+    ;;
+esac

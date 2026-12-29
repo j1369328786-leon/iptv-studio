@@ -1,0 +1,12 @@
+#!/bin/sh
+# 时移频道清单：/cgi-bin/shiftlist
+echo "Content-Type: application/json; charset=utf-8"
+echo "Cache-Control: no-store"
+echo ""
+python3 - <<'PY'
+import json
+m = json.load(open("/etc/iptv_studio/shift_map.json", encoding="utf-8"))
+rows = [{"ch": k, "title": v.get("title", k)} for k, v in m.items()]
+rows.sort(key=lambda r: int(r["ch"]))
+print(json.dumps({"ok": True, "window": 120, "channels": rows}, ensure_ascii=False))
+PY

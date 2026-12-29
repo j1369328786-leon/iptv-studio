@@ -1,0 +1,71 @@
+#!/usr/bin/python3
+# -*- coding: utf-8 -*-
+# 页面频道号 → 运营商时移序号 映射：/cgi-bin/shiftnum
+#   输出 {"ok":true,"map":{"43":"41", ...}}  （页面 num → shift_map 的 key）
+import json, re, sys
+
+MAP = "/etc/iptv_studio/shift_map.json"
+LV = "/www/iptv/live-channels.json"
+SUF = ("高清", "标清", "超高清", "4K", "HDR", "蓝光", "HD")
+
+
+def norm(s):
+    s = (s or "").upper().replace(" ", "").replace("　", "").replace("-", "-")
+    for x in SUF:
+        s = s.replace(x, "")
+    return s
+
+
+def cctv_no(s):
+    m = re.match(r"CCTV[-\s]?(\d+)", s or "", re.I)
+    return m.group(1) if m else None
+
+
+def build():
+    try:
+        sm = json.load(open(MAP, encoding="utf-8"))
+        lv = json.load(open(LV, encoding="utf-8"))
+    except Exception:
+        return {}
+    items = []
+    for k, v in sm.items():
+        t = v.get("title") or ""
+        items.append({"key": str(k), "n": norm(t), "no": cctv_no(t)})
+    out = {}
+    for c in lv:
+        num = str(c.get("num") or "").strip()
+        name = c.get("title") or ""
+        if not num.isdigit():
+            continue
+        nn = norm(name)
+        cand = [it for it in items if it["n"] == nn]
+        if len(cand) == 1:
+            out[num] = cand[0]["key"]
+            continue
+        no = cctv_no(name)
+        if no:
+            extra = re.sub(r"CCTV[-\s]?(\d+)", "", nn, flags=re.I)
+            cand = [it for it in items if it["no"] == no]
+            if extra:
+                cand = [it for it in cand if extra in it["n"]]
+            if len(cand) == 1:
+                out[num] = cand[0]["key"]
+                continue
+        cand = [it for it in items if it["n"] and (it["n"] in nn or nn in it["n"])]
+        if len(cand) == 1:
+            out[num] = cand[0]["key"]
+    return out
+
+
+def main():
+    m = build()
+    body = json.dumps({"ok": True, "map": m}, ensure_ascii=False).encode("utf-8")
+    head = ("Content-Type: application/json; charset=utf-8\r\n"
+            "Cache-Control: no-store\r\n"
+            "Content-Length: %d\r\n\r\n" % len(body)).encode("utf-8")
+    sys.stdout.buffer.write(head + body)
+    sys.stdout.buffer.flush()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,19 @@
+#!/bin/sh
+# 最近一档回看：/cgi-bin/recalllast?code=<频道码>&days=<n>
+echo "Content-Type: video/mp2t"
+echo "Cache-Control: no-store"
+echo ""
+
+CODE=""
+DAYS="3"
+IFS='&'
+for kv in $QUERY_STRING; do
+  case "$kv" in
+    code=*) CODE=${kv#code=} ;;
+    days=*) DAYS=${kv#days=} ;;
+  esac
+done
+unset IFS
+case "$CODE" in *[!0-9]*) CODE="" ;; esac
+[ -z "$CODE" ] && exit 0
+exec python3 /usr/bin/recall_last.py "$CODE" "$DAYS"

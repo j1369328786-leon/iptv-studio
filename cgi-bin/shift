@@ -1,0 +1,21 @@
+#!/bin/sh
+# IPTV 时移播放：/cgi-bin/shift?ch=<频道号>&off=<向前秒数>
+# 由 shift_relay.py 从 operator 的 ts2hls 索引顺时间轴取流，输出纯 MPEG-TS
+echo "Content-Type: video/mp2t"
+echo "Cache-Control: no-store"
+echo ""
+
+CH=""
+OFF="600"
+IFS='&'
+for kv in $QUERY_STRING; do
+  case "$kv" in
+    ch=*) CH=${kv#ch=} ;;
+    off=*) OFF=${kv#off=} ;;
+  esac
+done
+unset IFS
+case "$CH" in *[!0-9]*) CH="" ;; esac
+[ -z "$CH" ] && exit 0
+
+exec python3 /usr/bin/shift_relay.py "$CH" "$OFF"

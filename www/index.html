@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="/iptv/lib/polyfill-es5.js"></script>
+<meta charset="utf-8">
+<meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="pragma" content="no-cache">
+<meta http-equiv="expires" content="0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/x-icon" href="/iptv/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="256x256" href="/iptv/favicon-256.png?v=2">
+<link rel="apple-touch-icon" href="/iptv/favicon-180.png?v=2">
+<title>IPTV 频道管理</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,"PingFang SC",sans-serif;background:#f5f6f8;color:#222}
+header{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid #e3e5e8;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+h1{margin:0;font-size:17px;font-weight:600;flex:0 0 auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1 0 100%;order:5}
+input[type=search]{flex:1;min-width:160px;padding:7px 10px;border:1px solid #d6d9de;border-radius:8px;font-size:14px}
+button{padding:7px 14px;border:1px solid #d6d9de;background:#fff;border-radius:8px;font-size:14px;cursor:pointer}
+button.primary{background:#1389ff;border-color:#1389ff;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.meta{color:#6b7280;font-size:12px;margin:0;flex:1 0 100%;order:6}
+main{padding:12px 16px 60px}
+.grp{margin:14px 0 6px;font-size:13px;font-weight:600;color:#111;display:flex;align-items:center;gap:6px}
+.gchk{display:flex;align-items:center;gap:6px;cursor:pointer}
+.gchk input{width:15px;height:15px;accent-color:#1389ff;margin:0}
+.grp span{color:#6b7280;font-weight:400}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.item{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e6e8eb;border-radius:8px;padding:7px 10px;cursor:pointer;user-select:none}
+.item.off{opacity:.42;background:#fafbfc}
+.item.dead{border-color:#f0bfbf;background:#fff6f6}
+.badge{font-size:11px;line-height:16px;color:#c62828;border:1px solid #f0bfbf;background:#ffecec;border-radius:4px;padding:0 4px;flex:none}
+.item.sus{border-color:#ffd8a8;background:#fffbf5}
+.badge.warn{color:#ff9800;border-color:#ffd8a8;background:#fff4e5}
+.badge.sd{color:#8a8e96;border-color:#e2e5ea;background:#f4f6f8}
+.item .no{font-variant-numeric:tabular-nums;color:#6b7280;min-width:28px;text-align:right;font-size:12px}
+.item .ws{width:15px;height:15px;border-radius:3px;vertical-align:-3px;margin-right:5px}
+.item .lg{height:22px;max-width:58px;width:auto;object-fit:contain;vertical-align:-4px;margin-right:7px;background:transparent}
+.grp{cursor:pointer;user-select:none}
+.grp .ar{display:inline-block;width:12px;color:#94a3b8;font-size:11px;margin-right:1px;transition:transform .12s}
+.grp.open .ar{color:#2563eb;transform:rotate(90deg)}
+.item .lb{display:inline-block;min-width:18px;height:17px;line-height:17px;padding:0 4px;margin-right:6px;border-radius:3px;background:#1b2430;color:#e8edf4;font-size:9.5px;font-weight:600;text-align:center;vertical-align:-3px;letter-spacing:.2px;box-sizing:border-box;white-space:nowrap}
+.item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item input{accent-color:#1389ff;width:16px;height:16px;flex:none;margin:0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3e5e8;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+#nav{display:flex;gap:6px;align-items:center;margin:0;flex:0 0 auto}
+#nav a{font-size:13px;padding:6px 16px;border-radius:999px;background:#fff;border:1px solid #d6d9de;color:#4b5563;text-decoration:none;white-space:nowrap}
+#nav a.on{background:#1389ff;border-color:#1389ff;color:#fff}
+.bar{flex-wrap:nowrap}
+.bar .meta{flex:0 1 auto;order:0;margin:0}
+h1{display:inline-flex;align-items:center;gap:8px}
+#gbar{flex:1 0 100%;order:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0 2px;border-top:1px dashed #e3e5e8;margin-top:2px}
+#gbar .lab{font-size:12px;color:#6b7280;flex:none}
+#gbar label{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid #d6d9de;border-radius:999px;background:#fff;font-size:13px;cursor:pointer;user-select:none}
+#gbar label.on{border-color:#1389ff;background:#e8f1ff;color:#0b63c9;font-weight:600}
+#gbar input{width:14px;height:14px;accent-color:#1389ff;margin:0}
+
+.item{position:relative}
+
+</style>
+</head>
+<body>
+<header>
+  <h1><svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><defs><linearGradient id="ipg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0aa37f"/><stop offset="1" stop-color="#1f8fff"/></linearGradient></defs><rect x="1" y="5" width="38" height="30" rx="7" fill="url(#ipg)"/><rect x="4.5" y="8.5" width="31" height="23" rx="4.5" fill="#ffffff" opacity=".12"/><path d="M16.6 12.6 L28 20 L16.6 27.4 Z" fill="#fff"/></svg><span>IPTV</span></h1>
+  <div id="nav"><a href="/iptv/live.html?v=20261123-135336">直播</a><a href="/iptv/recall.html?v=20261123-135336">回看</a><a href="/iptv/" class="on">直播管理</a><a href="/iptv/recall-admin.html?v=20261123-135336">回看管理</a></div>
+  <div id="gbar"><span class="lab">前端直播页显示分组</span></div>
+  <div class="row">
+    <input id="q" type="search" placeholder="搜索台名或频道号">
+    <button id="allOn">全选</button>
+    <button id="allOff">全不选</button>
+    <button id="chk">检测源</button><label class="gchk" style="flex:none;padding:0 4px"><input type="checkbox" id="recallNav" style="width:15px;height:15px;accent-color:#1389ff;margin:0"> 首页显示回看</label>
+  </div>
+  <div class="meta">订阅地址 <b>http://192.168.66.2/iptv/channels.m3u</b> ｜ <span id="stat">加载中…</span></div>
+</header>
+<main id="box"></main>
+<div class="bar">
+  <div id="selinfo" class="meta">已选 0 / 0</div>
+  <button class="primary" id="save">保存并刷新列表</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var r, e, o = "function" == typeof Symbol ? Symbol : {}, n = o.iterator || "@@iterator", a = o.toStringTag || "@@toStringTag"; function i(o, n, a, i) { var u = n && n.prototype instanceof Generator ? n : Generator, f = Object.create(u.prototype); return _regeneratorDefine2(f, "_invoke", function (t, o, n) { var a, i, u, f = 0, p = n || [], y = !1, G = { p: 0, n: 0, v: r, a: l, f: l.bind(r, 4), d: function d(t, e) { return a = t, i = 0, u = r, G.n = e, c; } }; function l(t, o) { for (i = t, u = o, e = 0; !y && f && !n && e < p.length; e++) { var n, a = p[e], l = G.p, F = a[2]; t > 3 ? (n = F === o) && (u = a[(i = a[4]) ? 5 : (i = 3, 3)], a[4] = a[5] = r) : a[0] <= l && ((n = t < 2 && l < a[1]) ? (i = 0, G.v = o, G.n = a[1]) : l < F && (n = t < 3 || a[0] > o || o > F) && (a[4] = t, a[5] = o, G.n = F, i = 0)); } if (n || t > 1) return c; throw y = !0, o; } return function (n, p, F) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && l(p, F), i = p, u = F; (e = i < 2 ? r : u) || !y;) { a || (i ? (i > 1 && (G.n = i < 3 ? -1 : u), l(i, u)) : G.v = u); try { if (f = 2, a) { if (i || (n = "next"), e = a[n]) { if (!(e = e.call(a, u))) throw TypeError("iterator result is not an object"); if (!e.done) return e; u = e.value, i < 2 && (i = 0); } else 1 === i && (e = a.return) && e.call(a), i < 2 && (u = TypeError("The iterator does not provide a '" + n + "' method"), i = 1); a = r; } else if ((e = (y = G.n < 0) ? u : t.call(o, G)) !== c) break; } catch (t) { a = r, i = 1, u = t; } finally { f = 1; } } return { value: e, done: y }; }; }(o, a, i), !0), f; } var c = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} e = Object.getPrototypeOf; var u = [][n] ? e(e([][n]())) : (_regeneratorDefine2(e = {}, n, function () { return this; }), e), f = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(u); function p(r) { return Object.setPrototypeOf ? Object.setPrototypeOf(r, GeneratorFunctionPrototype) : (r.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(r, a, "GeneratorFunction")), r.prototype = Object.create(f), r; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(f, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, a, "GeneratorFunction"), _regeneratorDefine2(f), _regeneratorDefine2(f, a, "Generator"), _regeneratorDefine2(f, n, function () { return this; }), _regeneratorDefine2(f, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: p }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
+function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
+function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
+function _toConsumableArray(t) { var m = _iterableToArray(t); return m === t ? _arrayLikeToArray(t) : m || _unsupportedIterableToArray(t) || _nonIterableSpread(); }
+function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(t, e) { if (t) { if ("string" == typeof t) return _arrayLikeToArray(t, e); var o = {}.toString.call(t).slice(8, -1); return "Object" === o && t.constructor && (o = t.constructor.name), "Map" === o || "Set" === o ? Array.from(t) : "Arguments" === o || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(o) ? _arrayLikeToArray(t, e) : void 0; } }
+function _iterableToArray(r) { var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r; if (null != e) { for (var t, o = [], a = e.call(r); !(t = a.next()).done;) o.push(t.value); return o; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+var data = [],
+  health = {},
+  healthTs = 0;
+var GALLMAP = {};
+var GMAP = {},
+  GORDER = ['央视', '卫视', 'BTV', '特色', '剧场'];
+var GFB = function GFB(n) {
+  if (/^(CETV|金鹰|嘉佳|中国交通|山东教育)/.test(n)) return '卫视';
+  if (/^(CCTV|CGTN)/.test(n)) return '央视';
+  if (/^BTV/.test(n)) return 'BTV';
+  if (n.includes('卫视')) return '卫视';
+  if (/^求索/.test(n)) return '特色';
+  if (/4K|4k/.test(n) || /^CETV1/.test(n)) return '剧场';
+  if (n === '早教') return '特色';
+  if (/剧场|影院|星影|光影|精选|电影|热播|动画|少儿/.test(n)) return '剧场';
+  return '特色';
+};
+var G = function G(c) {
+  if (c && typeof c === 'object') { if (c.group) return c.group; c = c.name; }
+  return GMAP[c] || GMAP[GN(c)] || GALLMAP[c] || GALLMAP[GN(c)] || GFB(c);
+};
+var $ = function $(s) {
+  return document.querySelector(s);
+};
+var NB = function NB(n) {
+  return n.replace(/(超高清|高清|超清|HD|hd)$/, '');
+};
+var GN = function GN(n) {
+  return NB(n);
+};
+var ISHD = function ISHD(n) {
+  return /(高清|超清|HD|hd)/.test(n);
+};
+function toast(t) {
+  var e = $('#toast');
+  e.textContent = t;
+  e.classList.add('on');
+  setTimeout(function () {
+    return e.classList.remove('on');
+  }, 1600);
+}
+function render() {
+  var q = $('#q').value.trim().toLowerCase();
+  var box = $('#box');
+  box.innerHTML = '';
+  var groups = {};
+  data.forEach(function (c) {
+    if (q && !(c.name.toLowerCase().includes(q) || String(parseInt(c.num)).includes(q))) return;
+    (groups[G(c)] = groups[G(c)] || []).push(c);
+  });
+  var present = _toConsumableArray(new Set(data.map(function (c) {
+    return G(c);
+  })));
+  var gs = GORDER.filter(function (g) {
+    return present.includes(g);
+  }).concat(present.filter(function (g) {
+    return !GORDER.includes(g);
+  }));
+  gs.forEach(function (g) {
+    if (!groups[g]) return;
+    var on = groups[g].filter(function (c) {
+      return !c.disabled;
+    }).length;
+    var h = document.createElement('div');
+    h.className = 'grp';
+    h.innerHTML = '<label class="gchk"><input type="checkbox" data-g="' + g + '" ' + (on === groups[g].length ? 'checked' : '') + '><span class="ar">▸</span><span class="gname">' + g + '</span></label><span class="cnt" data-g="' + g + '">' + on + '/' + groups[g].length + '</span>';
+    var gc = h.querySelector('input');
+    gc.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+    gc.addEventListener('change', function () {
+      var all = data.filter(function (c) {
+        return G(c) === g;
+      });
+      var wantAll = gc.checked;
+      all.forEach(function (c) {
+        return c.disabled = !wantAll;
+      });
+      render();
+      toast(wantAll ? g + ' 已全选，记得保存' : g + ' 已全部取消，记得保存');
+    });
+    box.appendChild(h);
+    var wrap = document.createElement('div');
+    wrap.className = 'list';
+    groups[g].forEach(function (c) {
+      var d = document.createElement('div');
+      var hs = health[c.key];
+      var nofeed = hs && hs.ok === 0 && hs.d === 'nofeed';
+      var bad = hs && hs.ok === 0 && !nofeed;
+      d.className = 'item' + (c.disabled ? ' off' : '') + (bad ? ' dead' : '');
+      d.title = hs ? hs.ok ? 'TS 校验通过' : nofeed ? '未测到数据，以实际播放为准' : '异常：' + worth(hs.d) : '';
+      var tag = (bad ? '<span class="badge">异常</span>' : '') + (c.sdDup ? '<span class="badge sd">标清</span>' : '');
+      d.innerHTML = '<input type="checkbox" ' + (c.disabled ? '' : 'checked') + '><span class="no">' + parseInt(c.num) + '</span><span class="nm">' + LG(c.name) + c.name + '</span>' + tag;
+      var cb = d.querySelector('input');
+      d.addEventListener('click', function (e) {
+        if (e.target !== cb) cb.checked = !cb.checked;
+        c.disabled = !cb.checked;
+        d.classList.toggle('off', c.disabled);
+        upd();
+        cnt();
+      });
+      cb.addEventListener('change', function () {
+        c.disabled = !cb.checked;
+        d.classList.toggle('off', c.disabled);
+        upd();
+        cnt();
+      });
+      wrap.appendChild(d);
+    });
+    box.appendChild(wrap);
+    if (!q) { wrap.style.display = 'none'; } else { h.classList.add('open'); }
+    h.addEventListener('click', function (e) {
+      if (e.target === gc) return;
+      var isOpen = wrap.style.display !== 'none';
+      wrap.style.display = isOpen ? 'none' : '';
+      h.classList.toggle('open', !isOpen);
+    });
+  });
+  // 排序：按频道号
+  upd();
+}
+var LOGOMAP = {};
+var WASU = ['魅力时尚','热播剧场','经典电影','少儿动画','城市剧场','军旅剧场','古装剧场','精选','动画','光影','武侠剧场','喜剧影院','动作影院','家庭影院','星影','爱上4k'];
+function badge(n) {
+  if (!n) return '';
+  var s = String(n).replace(/\(备\)|（备）/g, '').replace(/超高清HDR|高清|标清|UHD|HD/g, '').trim();
+  if (s.indexOf('CCTV') === 0) {
+    var m = s.match(/^CCTV-?(\d+)(K)?/i);
+    if (m) return m[2] ? 'CCTV4K' : ('CCTV' + m[1]);
+    return s.slice(0, 6).replace(/[\s\u3000]/g, '');
+  }
+  var e = s.match(/^CETV-?(\d+)/);
+  if (e) return 'CETV' + e[1];
+  if (s.indexOf('CGTN') === 0) return 'CGTN';
+  s = s.replace(/^BRTV|^BTV|^BJBTV/, '');
+  s = s.replace(/频道|电视台|卫视|台$/g, '');
+  return s.slice(0, 4);
+}
+function LG(n) {
+  return '';
+}
+function syncG() {
+  document.querySelectorAll('.gchk input[data-g]').forEach(function (cb) {
+    var g = cb.dataset.g,
+      a = data.filter(function (c) {
+        return G(c) === g;
+      }),
+      on = a.filter(function (c) {
+        return !c.disabled;
+      }).length;
+    cb.checked = a.length > 0 && on === a.length;
+    cb.indeterminate = on > 0 && on < a.length;
+  });
+}
+function cnt() {
+  document.querySelectorAll('.grp .cnt').forEach(function (s) {
+    var g = s.dataset.g,
+      a = data.filter(function (c) {
+        return G(c) === g;
+      });
+    s.textContent = a.filter(function (c) {
+      return !c.disabled;
+    }).length + '/' + a.length;
+  });
+}
+function upd() {
+  syncG();
+  var on = data.filter(function (c) {
+    return !c.disabled;
+  }).length;
+  $('#selinfo').textContent = '已选 ' + on + ' / ' + data.length;
+  $('#save').disabled = on === 0;
+}
+var REASON = {
+  nofeed: '取不到数据',
+  nopat: '无 PAT',
+  nopmt: '无 PMT',
+  novideo: '无视频流',
+  nopes: '无 PES 起始',
+  scrambled: '加密流',
+  broken: '码流断续'
+};
+var worth = function worth(k) {
+  return REASON[k] || k;
+};
+function healthText() {
+  if (!healthTs) return '';
+  var ks = Object.keys(health);
+  var bad = ks.filter(function (k) {
+    return health[k].ok === 0 && health[k].d !== 'nofeed';
+  }).length;
+  var nf = ks.filter(function (k) {
+    return health[k].ok === 0 && health[k].d === 'nofeed';
+  }).length;
+  var t = new Date(healthTs * 1000);
+  return ' ｜ 校验异常 ' + bad + ' 个（' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + '）';
+}
+function pollHealth() {
+  return _pollHealth.apply(this, arguments);
+}
+function _pollHealth() {
+  _pollHealth = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4() {
+    var r, j;
+    return _regenerator().w(function (_context4) {
+      while (1) switch (_context4.n) {
+        case 0:
+          _context4.n = 1;
+          return fetch('/cgi-bin/iptvcheck?action=status', {
+            cache: 'no-store'
+          });
+        case 1:
+          r = _context4.v;
+          _context4.n = 2;
+          return r.json();
+        case 2:
+          j = _context4.v;
+          if (j.results) {
+            health = j.results;
+            healthTs = j.ts || 0;
+          }
+          if (j.running && j.last) {
+            health = j.last.results;
+            healthTs = j.last.ts || 0;
+          }
+          render();
+          return _context4.a(2, !!j.running);
+      }
+    }, _callee4);
+  }));
+  return _pollHealth.apply(this, arguments);
+}
+function load() {
+  return _load.apply(this, arguments);
+}
+function _load() {
+  _load = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5() {
+    var rl, jl, r, j, hdBase, _t;
+    return _regenerator().w(function (_context5) {
+      while (1) switch (_context5.p = _context5.n) {
+        case 0:
+          _context5.p = 0;
+          _context5.n = 1;
+          return fetch('/iptv/live-channels.json', {
+            cache: 'no-store'
+          });
+        case 1:
+          rl = _context5.v;
+          _context5.n = 2;
+          return rl.json();
+        case 2:
+          jl = _context5.v;
+          GMAP = {};
+          jl.forEach(function (x) {
+            if (x.title && x.group && !GMAP[x.title]) GMAP[x.title] = x.group;
+          });
+          jl.forEach(function (x) {
+            if (x.title && x.group) {
+              var k = NB(x.title);
+              if (!GMAP[k]) GMAP[k] = x.group;
+            }
+          });
+          _context5.n = 4;
+          break;
+        case 3:
+          _context5.p = 3;
+          _t = _context5.v;
+        case 4:
+          _context5.n = 5;
+          return fetch('/cgi-bin/iptvctl?action=list', {
+            cache: 'no-store'
+          });
+        case 5:
+          r = _context5.v;
+          _context5.n = 6;
+          return r.json();
+        case 6:
+          j = _context5.v;
+          data = (j.channels || []).sort(function (a, b) {
+            return parseInt(a.num) - parseInt(b.num);
+          });
+          hdBase = {};
+          data.forEach(function (c) {
+            if (ISHD(c.name)) hdBase[NB(c.name)] = 1;
+          });
+          data.forEach(function (c) {
+            c.sdDup = !ISHD(c.name) && hdBase[NB(c.name)] === 1;
+          });
+          _context5.n = 7;
+          return fetch('/cgi-bin/iptvcheck?action=status', {
+            cache: 'no-store'
+          }).then(function (r) {
+            return r.json();
+          }).then(function (j) {
+            if (j.results) {
+              health = j.results;
+              healthTs = j.ts || 0;
+            }
+            if (j.running && j.last) {
+              health = j.last.results || {};
+              healthTs = j.last.ts || 0;
+            }
+          }).catch(function () {});
+        case 7:
+          $('#stat').textContent = data.length + ' 个频道 ｜ ' + data.filter(function (c) {
+            return !c.disabled;
+          }).length + ' 个在订阅里' + healthText();
+          render();
+        case 8:
+          return _context5.a(2);
+      }
+    }, _callee5, null, [[0, 3]]);
+  }));
+  return _load.apply(this, arguments);
+}
+$('#q').addEventListener('input', render);
+$('#allOn').onclick = function () {
+  data.forEach(function (c) {
+    return c.disabled = false;
+  });
+  render();
+  cnt();
+  toast('已全部选中，记得保存');
+};
+$('#allOff').onclick = function () {
+  data.forEach(function (c) {
+    return c.disabled = true;
+  });
+  render();
+  cnt();
+  toast('已全部取消，记得保存');
+};
+$('#save').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+  var skip, r, j;
+  return _regenerator().w(function (_context) {
+    while (1) switch (_context.n) {
+      case 0:
+        skip = data.filter(function (c) {
+          return c.disabled;
+        }).map(function (c) {
+          return c.key;
+        }).join(',');
+        $('#save').disabled = true;
+        $('#save').textContent = '保存中…';
+        _context.n = 1;
+        return fetch('/cgi-bin/iptvctl?action=save', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: 'disabled=' + encodeURIComponent(skip)
+        });
+      case 1:
+        r = _context.v;
+        _context.n = 2;
+        return r.json();
+      case 2:
+        j = _context.v;
+        $('#save').textContent = '保存并刷新列表';
+        $('#save').disabled = false;
+        $('#stat').textContent = data.length + ' 个频道 ｜ ' + j.count + ' 个在订阅里';
+        toast('已保存，播放列表现有 ' + j.count + ' 路');
+      case 3:
+        return _context.a(2);
+    }
+  }, _callee);
+}));
+$('#chk').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
+  var b, runs, _tick;
+  return _regenerator().w(function (_context3) {
+    while (1) switch (_context3.n) {
+      case 0:
+        b = $('#chk');
+        b.disabled = true;
+        b.textContent = '检测中…';
+        _context3.n = 1;
+        return fetch('/cgi-bin/iptvcheck?action=run', {
+          cache: 'no-store'
+        });
+      case 1:
+        runs = 0;
+        _tick = /*#__PURE__*/function () {
+          var _tick2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
+            var running;
+            return _regenerator().w(function (_context2) {
+              while (1) switch (_context2.n) {
+                case 0:
+                  _context2.n = 1;
+                  return pollHealth();
+                case 1:
+                  running = _context2.v;
+                  if (!(running && runs++ < 120)) {
+                    _context2.n = 2;
+                    break;
+                  }
+                  setTimeout(_tick, 3000);
+                  return _context2.a(2);
+                case 2:
+                  _context2.n = 3;
+                  return pollHealth();
+                case 3:
+                  b.disabled = false;
+                  b.textContent = '检测源';
+                  $('#stat').textContent = data.length + ' 个频道 ｜ ' + data.filter(function (c) {
+                    return !c.disabled;
+                  }).length + ' 个在订阅里' + healthText();
+                  toast('检测完成：异常标红');
+                case 4:
+                  return _context2.a(2);
+              }
+            }, _callee2);
+          }));
+          function tick() {
+            return _tick2.apply(this, arguments);
+          }
+          return tick;
+        }();
+        setTimeout(_tick, 3000);
+      case 2:
+        return _context3.a(2);
+    }
+  }, _callee3);
+}));
+function bootWithGroups() {
+  fetch('/iptv/logo-map.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
+    LOGOMAP = m || {};
+  }).catch(function () {});
+  return fetch('/iptv/all-groups.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (arr) {
+      (arr || []).forEach(function (x) {
+        if (!x || !x.title || !x.group) return;
+        GALLMAP[x.title] = x.group;
+        var k = NB(x.title);
+        if (!GALLMAP[k]) GALLMAP[k] = x.group;
+      });
+    })
+    .catch(function () {})
+    .then(function () { load(); });
+}
+bootWithGroups();
+/* ---- 前端直播页显示分组开关 ---- */
+var GALL = ['收藏', '央视', '卫视', 'BTV', '特色', '剧场', '标清'];
+var GSHOW = GALL.slice();
+function paintGbar() {
+  var bar = document.getElementById('gbar');
+  if (!bar) return;
+  var h = '<span class="lab">前端直播页显示分组</span>';
+  GALL.forEach(function (g) {
+    var on = GSHOW.indexOf(g) >= 0;
+    h += '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" data-g="' + g + '"' + (on ? ' checked' : '') + '><span>' + (g === '收藏' ? '★收藏' : g) + '</span></label>';
+  });
+  bar.innerHTML = h;
+  Array.prototype.forEach.call(bar.querySelectorAll('input'), function (inp) {
+    inp.addEventListener('change', function () {
+      if (inp.checked) {
+        if (GSHOW.indexOf(inp.dataset.g) < 0) GSHOW.push(inp.dataset.g);
+      } else {
+        GSHOW = GSHOW.filter(function (x) { return x !== inp.dataset.g; });
+      }
+      paintGbar();
+      saveGbar();
+    });
+  });
+}
+function saveGbar() {
+  var order = GALL.filter(function (g) { return GSHOW.indexOf(g) >= 0; });
+  fetch('/cgi-bin/iptvctl?action=groups', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'show=' + encodeURIComponent(order.join(','))
+  }).then(function (r) { return r.json(); }).then(function () {
+    toast(order.length ? '已保存：直播页只显示 ' + order.join('、') : '已保存：直播页不显示任何分组');
+  }).catch(function () { toast('保存失败'); });
+  GSHOW = order.slice();
+}
+function loadGbar() {
+  fetch('/cgi-bin/iptvctl?action=groups', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.all && j.all.length) GALL = j.all;
+      if (j && j.show) GSHOW = j.show.slice();
+      paintGbar();
+    })
+    .catch(function () { paintGbar(); });
+}
+loadGbar();</script>
+<script>
+</script>
+<script>
+(function(){
+  var cb=document.getElementById('recallNav'); if(!cb) return;
+  function load(){ fetch('/cgi-bin/uictl',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){cb.checked=!!(d&&d.recallnav);}).catch(function(){}); }
+  cb.onchange=function(){
+    fetch('/cgi-bin/uictl?recallnav='+(cb.checked?1:0),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      if(typeof toast==='function') toast(d.recallnav?'直播页顶部显示「回看」入口':'已隐藏回看入口（页面仍保留）');
+    }).catch(function(){ if(typeof toast==='function') toast('设置失败，请重试'); });
+  };
+  load();
+})();
+</script>
+</body>
+</html>

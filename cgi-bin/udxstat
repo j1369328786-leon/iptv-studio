@@ -1,0 +1,84 @@
+#!/bin/sh
+# udpxy 专用轻量状态端点（供 netcheck.html 的 udpxy 面板快速刷新）
+echo "Content-Type: application/json"
+echo "Cache-Control: no-store, no-cache, must-revalidate"
+echo
+UPX_IO=/var/run/udxstat/io
+mkdir -p /var/run/udxstat 2>/dev/null
+
+upx_pid=$(netstat -ltnp 2>/dev/null | awk '/:4022 /{print $NF}' | cut -d/ -f1 | head -n1)
+running=false
+mem=0
+clients=0
+upx_kids=0
+mbps=0
+if [ -n "$upx_pid" ]; then
+	running=true
+	if [ -r "/proc/$upx_pid/statm" ]; then
+		mem=$(awk '{printf "%.1f", $2*4/1024}' "/proc/$upx_pid/statm" 2>/dev/null)
+	fi
+	[ -z "$mem" ] && mem=0
+	kids=""
+	for d in /proc/[0-9]*; do
+		pp=$(awk '/^PPid:/{print $2}' "$d/status" 2>/dev/null)
+		[ "$pp" = "$upx_pid" ] && kids="$kids ${d#/proc/}"
+	done
+	upx_kids=$(echo $kids | wc -w)
+	# CPU 占用：主进程 + 各转发子进程的 utime+stime 合计，相邻两次采样求差
+	cpu_pct=0
+	now_c=$(date +%s)
+	ticks=0
+	for cp in $upx_pid $kids; do
+		t1=$(sed 's/^.*) //' "/proc/$cp/stat" 2>/dev/null | awk '{print $12+$13}')
+		[ -n "$t1" ] && ticks=$((ticks + t1))
+	done
+	hz=$(getconf CLK_TCK 2>/dev/null); [ -z "$hz" ] && hz=100
+	if [ "$ticks" -gt 0 ]; then
+		pt=$(awk 'NR==1{print $1}' /var/run/udxstat/cpu 2>/dev/null)
+		pk=$(awk 'NR==2{print $1}' /var/run/udxstat/cpu 2>/dev/null)
+		nproc=$(echo $kids | wc -w)
+		pn=$(awk 'NR==3{print $1}' /var/run/udxstat/cpu 2>/dev/null)
+		if [ -n "$pt" ] && [ -n "$pk" ] && [ "$pn" = "$nproc" ] && [ "$now_c" -gt "$pt" ] && [ "$ticks" -ge "$pk" ]; then
+			cpu_pct=$(awk -v d=$((ticks - pk)) -v t=$((now_c - pt)) -v h=$hz 'BEGIN{ v=d*100/(h*t); if (v>100) v=0; printf "%.1f", v }')
+		fi
+		{ echo "$now_c"; echo "$ticks"; echo "$nproc"; } > /var/run/udxstat/cpu.new
+		mv /var/run/udxstat/cpu.new /var/run/udxstat/cpu 2>/dev/null
+	fi
+	now_s=$(date +%s)
+	# 码率：读常驻采样脚本写出的平滑值（多个页面/多人刷新不会把采样窗口切碎）
+	rate_ts=$(awk 'NR==1{print $1}' /tmp/udx.rate 2>/dev/null)
+	rate_v=$(awk 'NR==1{print $2}' /tmp/udx.rate 2>/dev/null)
+	if [ -z "$rate_ts" ] || [ $((now_s - ${rate_ts:-0})) -gt 10 ]; then
+		if ! pgrep -f udx-rate.sh >/dev/null 2>&1; then
+			[ -x /usr/bin/udx-rate.sh ] && setsid /usr/bin/udx-rate.sh >/dev/null 2>&1 &
+			sleep 2
+			rate_v=$(awk 'NR==1{print $2}' /tmp/udx.rate 2>/dev/null)
+		fi
+	fi
+fi
+# 真实观看数：共享分发器(hub)各频道客户端合计 + 直连 udpxy 的多余子进程
+# hub 每个在播频道只占 1 个 udpxy 子进程，所以 (子进程数 - hub在播频道数) 才是直连观看数
+hub_status=$(curl -s -m 2 http://127.0.0.1:4023/status 2>/dev/null)
+hub_clients=0
+hub_up=0
+if [ -n "$hub_status" ]; then
+	hub_clients=$(echo "$hub_status" | grep -o '"clients": [0-9]*' | awk -F': ' '{s+=$2} END{print s+0}')
+	[ -z "$hub_clients" ] && hub_clients=0
+	hub_up=$(echo "$hub_status" | grep -o '"upstream": true' | wc -l)
+fi
+extra=$(( upx_kids - hub_up ))
+[ "$extra" -lt 0 ] && extra=0
+clients=$(( hub_clients + extra ))
+recall=$(ps 2>/dev/null | grep -c '[r]ecall_relay.py')
+[ -z "$recall" ] && recall=0
+live=${clients:-0}
+total=$((live + recall))
+	if [ "$total" -gt 0 ] && [ -n "$rate_v" ]; then
+		mbps=$rate_v
+	fi
+if [ "$live" -eq 0 ] && [ "$recall" -eq 0 ]; then
+	mbps=$(grep -o '"mbps":[0-9.]*' /tmp/udpxy.probe 2>/dev/null | cut -d: -f2)
+	[ -z "$mbps" ] && mbps=0
+fi
+ts=$(date "+%Y-%m-%d %H:%M:%S")
+echo "{\"ts\":\"$ts\",\"udpxy_running\":$running,\"udpxy_pid\":\"$upx_pid\",\"udpxy_mem\":${mem:-0},\"udpxy_clients\":$total,\"udpxy_mbps\":${mbps:-0},\"udpxy_cpu\":${cpu_pct:-0},\"udpxy_live\":$live,\"udpxy_recall\":$recall,\"udpxy_total\":$total}"

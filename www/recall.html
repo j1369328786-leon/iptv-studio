@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/x-icon" href="/iptv/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="256x256" href="/iptv/favicon-256.png?v=2">
+<link rel="apple-touch-icon" href="/iptv/favicon-180.png?v=2">
+<title>IPTV 回看</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,"PingFang SC",sans-serif;background:#111;color:#eee;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{background:#1b1c1f;border-bottom:1px solid #2c2e33;padding:8px 14px;display:flex;align-items:center;gap:12px;flex:0 0 auto}
+header h1{font-size:15px;margin:0;flex:0 0 auto}
+header a{color:#5ad;text-decoration:none;font-size:12px}
+#qwrap{position:relative;display:flex;align-items:center}
+#qwrap svg{position:absolute;left:9px;pointer-events:none}
+#q{background:#2a2c31;border:1px solid #3a3d44;color:#eee;border-radius:6px;padding:5px 10px 5px 28px;font-size:12px;width:170px;-webkit-appearance:none;appearance:none}
+main{flex:1;display:flex;min-height:0;position:relative}
+#side{position:relative;flex:0 0 268px;width:268px;display:none;background:#17181b;border-right:1px solid #2c2e33;flex-direction:column;min-height:0;z-index:5}
+#side.on{display:flex}
+body.fs #side{display:none}
+body.fs #side.on{display:flex}
+#side.on{display:flex}
+#tabs{display:flex;flex-wrap:wrap;gap:5px;padding:7px 8px;border-bottom:1px solid #2c2e33;overflow-x:auto}
+.tab{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#24262b;color:#bbb;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.tab.on{background:#0a7;color:#fff}
+#list{overflow:auto;flex:1}
+.ch{padding:7px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid #1f2125;display:flex;gap:8px;align-items:baseline}
+.ch:hover{background:#202227}
+.ch.on{background:#12332a;color:#7fe3b6}
+.ch .n{color:#888;flex:0 0 32px;font-variant-numeric:tabular-nums}
+.ch .t{flex:1;min-width:0}
+#stage{flex:1;display:flex;flex-direction:row;min-width:0;background:#000;position:relative}
+#col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+#vwrap{flex:1;position:relative;min-height:0}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+#hud{position:absolute;left:0;right:0;top:0;padding:8px 12px;white-space:nowrap;background:linear-gradient(rgba(0,0,0,.75),transparent);display:flex;align-items:center;gap:10px;font-size:13px;z-index:4}
+#hud b{flex:0 1 auto;min-width:82px;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+#hud .sp{flex:1}
+#vol{flex:0 0 auto;flex-shrink:0;display:flex;align-items:center;gap:6px;background:#2a2c31;border:1px solid #3a3d44;border-radius:6px;padding:2px 8px 2px 4px}
+#vol #muteBtn{flex:0 0 auto;padding:2px 4px;border:0;background:none;line-height:0}
+#vol #muteBtn.off svg{opacity:.45}
+#volR{flex:0 0 80px;-webkit-appearance:none;appearance:none;width:80px;min-width:80px;height:14px;background:none;cursor:pointer}
+#volR::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(#4a4d55,#4a4d55) no-repeat,#5b6069}
+#volR::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#e6e8ec;margin-top:-4px}
+#hud button{flex:0 0 auto;white-space:nowrap;background:#2a2c31;border:1px solid #3a3d44;color:#ddd;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+#hud button.on{background:#0a7;border-color:#0a7;color:#fff}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#999;font-size:13px;padding:24px;white-space:pre-line;pointer-events:none;z-index:3}
+#panel{flex:0 0 336px;width:336px;background:#141518;border-right:1px solid #2c2e33;border-left:none;display:none;flex-direction:column;overflow:hidden;min-height:0}
+#panel.on{display:flex}
+#pHead{padding:8px 12px;border-bottom:1px solid #2c2e33;font-size:13px;display:flex;align-items:center;gap:8px}
+#pHead .sp{flex:1}
+#pHead button{background:#2a2c31;border:1px solid #3a3d44;color:#ddd;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+#dates{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid #2c2e33}
+.date{flex:0 0 auto;background:#24262b;border:1px solid #34373d;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;color:#bbb;white-space:nowrap}
+.date.on{background:#0a7;border-color:#0a7;color:#fff}
+#jump{padding:7px 10px;border-bottom:1px solid #2c2e33;display:flex;align-items:center;gap:8px;font-size:12px;color:#999}
+#pickTime{background:#2a2c31;border:1px solid #3a3d44;color:#eee;border-radius:6px;padding:3px 6px;font-size:12px}
+#jump button{background:#2a2c31;border:1px solid #3a3d44;color:#ddd;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+#plist{overflow:auto;flex:1;padding:4px 0}
+#plist .it{display:flex;gap:10px;padding:6px 12px;font-size:12.5px;border-bottom:1px solid #1f2125;cursor:pointer}
+#plist .it:hover{background:#202227}
+#plist .it.sel{background:#12332a}
+#plist .it .t{color:#7fe3b6;flex:0 0 92px;font-variant-numeric:tabular-nums}
+#plist .it .n{color:#ddd;flex:1;word-break:break-all}
+#plist .it .g{color:#7a7d85;flex:0 0 auto;font-size:11px}
+#plist .it.past .n{color:#666}
+#plist .it.live{background:#1b2a1f;border-left:2px solid #39d98a}
+#plist .it.live .g{color:#39d98a;font-weight:600}
+#plist .it.live .n{color:#fff}
+#strip{flex:0 0 auto;background:#17181b;border-top:1px solid #2c2e33;padding:7px 12px 8px;font-size:12.5px;display:flex;gap:10px;align-items:baseline;white-space:nowrap;overflow:hidden}
+#strip .tm{color:#7fe3b6;font-variant-numeric:tabular-nums;flex:0 0 auto}
+#strip .cur{color:#eee;overflow:hidden;text-overflow:ellipsis}
+#strip .nxt{color:#888;flex:1;overflow:hidden;text-overflow:ellipsis}
+body.fs header{display:none}
+body.fs #strip{display:none}
+#side.narrow,body.fs #side.narrow{flex:0 0 196px;width:196px}
+#side.narrow .ch{padding:6px 9px;font-size:12.5px;gap:6px}
+#side.narrow .ch .n{flex:0 0 26px}
+header h1{font-size:16px;margin:0;flex:0 0 auto}
+#nav{display:flex;gap:6px;flex:0 0 auto}
+#nav a{font-size:12.5px;padding:4px 12px;border-radius:999px;background:#24262b;border:1px solid #34373d;color:#bbb;text-decoration:none;white-space:nowrap}
+#nav a.on{background:#0a7;border-color:#0a7;color:#fff}
+h1{display:inline-flex;align-items:center;gap:8px}
+#sideArrow{position:fixed;top:50%;transform:translateY(-50%);z-index:40;width:15px;height:64px;display:flex;align-items:center;justify-content:center;background:rgba(38,40,46,.96);border:1px solid #2c2e33;border-left:none;border-radius:0 8px 8px 0;color:#9aa0a8;cursor:pointer;font-size:13px;line-height:1;user-select:none;transition:left .18s ease,background .15s,color .15s}
+#sideArrow:hover{background:#32353c;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1><svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><defs><linearGradient id="ipg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0aa37f"/><stop offset="1" stop-color="#1f8fff"/></linearGradient></defs><rect x="1" y="5" width="38" height="30" rx="7" fill="url(#ipg)"/><rect x="4.5" y="8.5" width="31" height="23" rx="4.5" fill="#ffffff" opacity=".12"/><path d="M16.6 12.6 L28 20 L16.6 27.4 Z" fill="#fff"/></svg><span>IPTV</span></h1>
+  <div id="nav"><a href="/iptv/live.html?v=20261225-1602">直播</a><a href="/iptv/recall.html?v=20261225-1602" class="on">回看</a><a href="/iptv/recall-admin.html?v=20261225-1602">回看管理</a></div>
+  <span style="flex:1"></span>
+  <div id="qwrap"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="#8a8e96" stroke-width="1.6"/><line x1="15.4" y1="15.4" x2="20" y2="20" stroke="#8a8e96" stroke-width="1.6"/></svg><input id="q" type="text" placeholder="搜索频道"></div>
+</header>
+<div id="sideArrow" title="收起频道列表">‹</div>
+<main>
+  <div id="side">
+    <div id="tabs"></div>
+    <div id="list"></div>
+  </div>
+  <div id="panel">
+    <div id="pHead"><b id="pName">节目单</b><span class="sp"></span><button id="dPrev" title="前一天">‹</button><button id="dNext" title="后一天">›</button><button id="pClose">收起</button></div>
+    <div id="dates"></div>
+    <div id="jump"><span>跳到时间</span><input id="pickTime" type="time" step="60"><button id="playAt">回放</button></div>
+    <div id="plist"></div>
+  </div>
+  <div id="stage">
+    <div id="col">
+    <div id="vwrap">
+      <video id="v" playsinline autoplay muted></video>
+      <div id="hud">
+        <b id="nowName">选一个频道</b>
+        <span class="sp"></span>
+        <button id="reloadBtn" title="重新拉流">重连</button>
+        <button id="epgBtn">节目单</button>
+        <div id="vol">
+          <button id="muteBtn" title="静音 / 取消静音（D）"></button>
+          <input id="volR" type="range" min="0" max="100" value="100" step="1" title="音量">
+        </div>
+        <button id="fs">全屏</button>
+        <button id="chBtn" title="频道列表（H）">频道</button>
+      </div>
+      <div id="msg">选一个频道，再从左侧节目单里挑一条回放</div>
+    </div>
+    <div id="strip"><span class="tm" id="curTm">—</span><span class="cur" id="curName">未选择节目</span><span class="nxt" id="nextName"></span></div>
+  </div>
+</div>
+</main>
+<script src="/iptv/lib/mpegts.js"></script>
+<script>
+const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+let CH=[],GRP='',GRPS=[],cur=null,player=null,progs=[],dateKey='',selCid='',lastStart='';
+let volLevel=0.5;
+
+function dstr(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());}
+function dates8(){const a=[];const t=new Date();for(let i=0;i<8;i++){a.push(new Date(t.getTime()-i*864e5));}return a;}
+const DS=dates8();
+
+Promise.all([
+  fetch('/iptv/recall-channels.json',{cache:'no-store'}).then(r=>r.json()),
+  fetch('/cgi-bin/iptvctl?action=rgroups',{cache:'no-store'}).then(r=>r.json()).catch(()=>null)
+]).then(([d,gcfg])=>{
+  CH=d;
+  const order=['央视','卫视','BTV','国际','特色','剧场','标清'];
+  const present=[...new Set(CH.map(c=>c.group||'其他'))];
+  let gs=order.filter(g=>present.includes(g)).concat(present.filter(g=>!order.includes(g)));
+  if(gcfg&&gcfg.show&&gcfg.show.length){gs=gs.filter(g=>gcfg.show.includes(g));}
+  if(!gs.length)gs=['央视'];
+  GRPS=gs; GRP=gs[0];
+  document.getElementById('side').classList.add('on');
+  $('#tabs').innerHTML=gs.map(g=>`<div class="tab ${g===GRP?'on':''}" data-g="${g}">${g}</div>`).join('');
+  $('#tabs').onclick=e=>{const t=e.target.closest('.tab');if(!t)return;setGroup(t.dataset.g);};
+  $('#q').oninput=renderList;
+  renderList();
+});
+
+function setGroup(g){
+  if(!g||!GRPS.length||!GRPS.includes(g))return;
+  const same=(g===GRP);
+  GRP=g;
+  [...$('#tabs').children].forEach(x=>{
+    const on=x.dataset.g===GRP;
+    x.classList.toggle('on',on);
+    if(on&&x.scrollIntoView){try{x.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}
+  });
+  if(!same){const lb=$('#list');if(lb)lb.scrollTop=0;renderList();}
+}
+
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase();
+  const items=CH.filter(c=>!q?((c.group||'其他')===GRP):(c.title.toLowerCase().includes(q)||String(c.num)===q));
+  $('#list').innerHTML=items.map(c=>{
+    const idx=CH.indexOf(c);
+    return `<div class="ch ${cur&&cur.code===c.code?'on':''}" data-i="${idx}"><span class="n">${esc(c.num)}</span><span class="t">${esc(c.title)}</span></div>`;
+  }).join('')||'<div class="ch" style="color:#777">无匹配频道</div>';
+  $('#list').querySelectorAll('.ch[data-i]').forEach(el=>el.onclick=()=>openCh(+el.dataset.i));
+}
+
+function renderDates(){
+  $('#dates').innerHTML=DS.map((d,idx)=>{
+    const k=dstr(d);
+    const lbl=idx===0?'今天':(idx===1?'昨天':(d.getMonth()+1)+'/'+d.getDate());
+    return `<div class="date ${k===dateKey?'on':''}" data-k="${k}">${lbl}<span style="font-size:10px;opacity:.65;margin-left:3px">${WEEK[d.getDay()]}</span></div>`;
+  }).join('');
+  $('#dates').querySelectorAll('.date').forEach(el=>el.onclick=()=>{dateKey=el.dataset.k;renderDates();loadDay();});
+}
+
+function hm(s){return (s||'').slice(11,16)}
+
+function openCh(i){
+  cur=CH[i]; selCid='';
+  $('#nowName').textContent=(cur.num?cur.num+' ':'')+cur.title;
+  $('#pName').textContent=(cur.num?cur.num+' ':'')+cur.title;
+  $('#msg').style.display='none';
+  $('#panel').classList.add('on'); $('#epgBtn').classList.add('on');
+  renderList(); dateKey=dstr(new Date()); renderDates(); loadDay();
+}
+
+async function loadDay(){
+  $('#plist').innerHTML='<div class="it"><span class="n">加载中…</span></div>';
+  try{
+    const r=await fetch(`/cgi-bin/recall?code=${cur.code}&date=${dateKey}`,{cache:'no-store'});
+    const j=await r.json();
+    if(j.error)throw new Error(j.error);
+    progs=(j.schedules||[]).slice().sort((a,b)=>a.starttime<b.starttime?-1:1);
+    drawProgs();
+  }catch(e){
+    progs=[];
+    $('#plist').innerHTML='<div class="it"><span class="n">节目单获取失败：'+esc(e.message||e)+'</span></div>';
+  }
+}
+
+function drawProgs(){
+  if(!progs.length){$('#plist').innerHTML='<div class="it"><span class="n">这一天没有节目单</span></div>';return}
+  const now=lnow();
+  const isToday=dateKey===dstr(new Date());
+  const liveP=isToday?progs.find(p=>p.starttime<=now&&p.endtime>now):null;
+  let head='';
+  if(liveP){
+    head=`<div class="it live" data-live="1"><span class="t">${hm(liveP.starttime)}–${hm(liveP.endtime)}</span><span class="n">${esc(liveP.programname||liveP.title||'（无节目名）')}</span><span class="g">正在直播</span></div>`;
+  }
+  $('#plist').innerHTML=head+progs.map(p=>{
+    const cid=p.code||p.externalcode||'';
+    const ok=/^\d+$/.test(cid);
+    const cls=(cid===selCid?'sel':'')+(p.endtime<=now?' past':'');
+    const badge=!ok?'不可回放':(p.endtime<=now?'回放':'未开始');
+    return `<div class="it ${cls}" ${ok?`data-cid="${cid}"`:''} data-st="${esc(p.starttime)}"><span class="t">${hm(p.starttime)}–${hm(p.endtime)}</span><span class="n">${esc(p.programname||p.title||'（无节目名）')}</span><span class="g">${badge}</span></div>`;
+  }).join('');
+  const liveEl=$('#plist').querySelector('.it[data-live]');
+  if(liveEl)liveEl.onclick=()=>{
+    selCid='';
+    [...$('#plist').children].forEach(x=>x.classList.toggle('sel',x===liveEl));
+    playLive(liveEl.querySelector('.n').textContent);
+  };
+  $('#plist').querySelectorAll('.it[data-cid]').forEach(el=>el.onclick=()=>{
+    selCid=el.dataset.cid;
+    [...$('#plist').children].forEach(x=>x.classList.toggle('sel',x===el));
+    playRecall(selCid,el.querySelector('.n').textContent,el.dataset.st);
+  });
+}
+
+function lnow(){const d=new Date();const q=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes())+':'+q(d.getSeconds());}
+
+function playLive(name){
+  stop();
+  const v=$('#v');
+  $('#msg').style.display='none';
+  $('#curName').textContent=name||'';
+  lastStart='';
+  $('#curTm').textContent='';
+  $('#nextName').textContent='直播中';
+  if(!window.mpegts){$('#msg').style.display='flex';$('#msg').textContent='mpegts.js 未加载';return}
+  const p2=(cur&&cur.url||'').match(/udp\/([0-9.]+:[0-9]+)/);
+  if(!p2){$('#msg').style.display='flex';$('#msg').textContent='该频道没有直播地址';return}
+  $('#msg').style.display='flex';$('#msg').textContent='正在连接直播流…';
+  v.addEventListener('playing',()=>{$('#msg').style.display='none';$('#panel').classList.remove('on');$('#epgBtn').classList.remove('on');});
+  try{
+    player=mpegts.createPlayer({type:'mse',isLive:true,url:'/cgi-bin/ts?p='+p2[1]});
+  }catch(e){$('#msg').style.display='flex';$('#msg').textContent='创建播放器失败：'+e.message;return}
+  player.attachMediaElement(v);
+  player.on(mpegts.Events.ERROR,(t,d)=>{$('#msg').style.display='flex';
+    $('#msg').textContent='直播失败：'+(d&&d.detail||t)+'\n（可点“重连”再试一次）';});
+  player.on(mpegts.Events.MEDIA_INFO,()=>{$('#msg').style.display='none';v.play().catch(()=>{});});
+  player.load();
+  v.volume=volLevel;
+  v.play().catch(()=>{});
+  syncVol();
+}
+
+function stop(){
+  if(player){try{player.pause();player.unload();player.detachMediaElement()}catch(e){}try{player.destroy()}catch(e){}player=null;}
+}
+
+function playRecall(cid,name,st){
+  stop();
+  const v=$('#v');
+  $('#msg').style.display='none';
+  $('#curName').textContent=name||'';
+  lastStart=st||'';
+  $('#curTm').textContent=st?hm(st)+'–':'';
+  $('#nextName').textContent='回放中';
+  if(!window.mpegts){$('#msg').style.display='flex';$('#msg').textContent='mpegts.js 未加载';return}
+  $('#msg').style.display='flex'; $('#msg').textContent='正在连接回看流…\n（鉴权 + 建立 RTSP 一般 5–15 秒）';
+  v.addEventListener('playing',()=>{$('#msg').style.display='none';$('#panel').classList.remove('on');$('#epgBtn').classList.remove('on');});
+  const url=location.origin+'/cgi-bin/recallplay?cid='+cid;
+  try{
+    player=mpegts.createPlayer({type:'mse',isLive:false,url:url},{enableStashBuffer:true,stashInitialSize:256});
+  }catch(e){$('#msg').style.display='flex';$('#msg').textContent='创建播放器失败：'+e.message;return}
+  player.attachMediaElement(v);
+  player.on(mpegts.Events.ERROR,(t,d)=>{$('#msg').style.display='flex';
+    $('#msg').textContent='回放失败：'+(d&&d.detail||t)+'\n（可点“重连”再试一次）';});
+  player.on(mpegts.Events.MEDIA_INFO,()=>{$('#msg').style.display='none';v.play().catch(()=>{});});
+  player.load();
+  v.volume=volLevel;
+  v.play().catch(()=>{});
+  syncVol();
+}
+
+$('#playAt').onclick=()=>{
+  if(!cur)return;
+  const t=$('#pickTime').value;
+  if(!t)return;
+  const target=dateKey.slice(0,4)+'-'+dateKey.slice(4,6)+'-'+dateKey.slice(6,8)+' '+t+':00';
+  const p=progs.find(x=>x.starttime<=target&&x.endtime>target);
+  if(!p){alert('该时间没有回放节目');return}
+  const cid=p.code||p.externalcode||'';
+  if(!/^\d+$/.test(cid)){alert('该节目不支持回放');return}
+  selCid=cid; drawProgs();
+  playRecall(cid,p.programname||p.title||'',p.starttime);
+};
+
+$('#reloadBtn').onclick=()=>{
+  if(selCid){playRecall(selCid,$('#curName').textContent,lastStart);}
+  else if(cur){loadDay();}
+};
+$('#epgBtn').onclick=()=>{const on=$('#panel').classList.toggle('on');$('#epgBtn').classList.toggle('on',on);};
+$('#pClose').onclick=()=>{$('#panel').classList.remove('on');$('#epgBtn').classList.remove('on');};
+const shiftDay=d=>{const i=DS.findIndex(x=>dstr(x)===dateKey);const j=i+d;if(j<0||j>=DS.length)return;dateKey=dstr(DS[j]);renderDates();loadDay();};
+$('#dPrev').onclick=()=>shiftDay(-1);
+$('#dNext').onclick=()=>shiftDay(1);
+
+const sideEl=$('#side');
+if((window.AndroidTV)||/Android|iPhone|iPad|Mobile/.test(navigator.userAgent))sideEl.classList.add('narrow');
+const toggleSide=v=>{const on=(v===undefined)?!sideEl.classList.contains('on'):v;sideEl.classList.toggle('on',on);syncArrow();};
+const sideArrow=$('#sideArrow');let _sideW=268;
+function syncArrow(){const on=sideEl.classList.contains('on');if(on){const w=sideEl.offsetWidth;if(w)_sideW=w;}sideArrow.textContent=on?'\u2039':'\u203a';sideArrow.style.left=(on?_sideW:0)+'px';sideArrow.title=on?'\u6536\u8d77\u9891\u9053\u5217\u8868':'\u5c55\u5f00\u9891\u9053\u5217\u8868';}
+sideArrow.onclick=()=>toggleSide();
+window.addEventListener('resize',syncArrow);
+$('#chBtn').onclick=()=>toggleSide();
+
+const ICO_ON='<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#ddd"/><path d="M16 8.5a5 5 0 010 7" stroke="#ddd" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+const ICO_OFF='<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#ddd"/><path d="M16.8 9.2l4.4 5.6M21.2 9.2l-4.4 5.6" stroke="#e05b5b" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>';
+const volR=$('#volR'),muteBtn=$('#muteBtn');
+function syncVol(){const v=$('#v');muteBtn.innerHTML=v.muted?ICO_OFF:ICO_ON;muteBtn.classList.toggle('off',v.muted);volR.value=Math.round(volLevel*100);}
+function setVol(x){const v=$('#v');x=Math.max(0,Math.min(1,x));volLevel=x;if(x>0){v.muted=false;v.volume=x}else{v.volume=0;v.muted=true}syncVol();}
+muteBtn.onclick=()=>{const v=$('#v');if(v.muted){v.muted=false;v.volume=volLevel>0?volLevel:0.5}else{v.muted=true}syncVol();};
+volR.oninput=()=>setVol(Number(volR.value)/100);
+$('#v').volume=volLevel;$('#v').muted=true;syncVol();
+
+const nFs=(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.nativeFs)||null;
+const setFs=on=>{document.body.classList.toggle('fs',!!on);if(on&&typeof toggleSide==='function')toggleSide(false);};
+document.addEventListener('fullscreenchange',()=>setFs(!!document.fullscreenElement));
+const toggleFs=()=>{const v=$('#v');
+  if(nFs){const on=!document.body.classList.contains('fs');setFs(on);try{nFs.postMessage(on?1:0)}catch(e){};return;}
+  if(document.fullscreenElement){setFs(false);document.exitFullscreen&&document.exitFullscreen();}
+  else{setFs(true);
+  if(v.requestFullscreen)v.requestFullscreen();
+  else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();}};
+if(nFs)window.addEventListener('resize',()=>{if(document.body.classList.contains('fs')&&window.innerHeight<screen.height-60)setFs(false)});
+$('#fs').onclick=toggleFs;
+
+document.addEventListener('keydown',e=>{
+  const tg=e.target&&e.target.tagName;
+  const typing=(tg==='INPUT'||tg==='TEXTAREA')&&!!(e.target.value||'');
+  if(!typing&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+    if(!document.body.classList.contains('fs')&&sideEl&&!sideEl.classList.contains('on'))sideEl.classList.add('on');
+    const i=GRPS.indexOf(GRP);
+    if(i>=0&&GRPS.length>1){const n=(i+(e.key==='ArrowRight'?1:-1)+GRPS.length)%GRPS.length;setGroup(GRPS[n]);}
+    e.preventDefault();return;
+  }
+  if(e.key==='h'||e.key==='H'){toggleSide();e.preventDefault();return}
+  if(e.key==='g'||e.key==='G'){$('#epgBtn').click();e.preventDefault();return}
+  if(e.key==='f'||e.key==='F'){toggleFs();e.preventDefault();return}
+  if(e.key==='d'||e.key==='D'){muteBtn.click();e.preventDefault();return}
+  if(e.key==='r'||e.key==='R'){$('#reloadBtn').click();e.preventDefault();return}
+  if(e.key==='Escape'){toggleSide(false);$('#panel').classList.remove('on');$('#epgBtn').classList.remove('on');}
+});
+</script>
+</body>
+</html>

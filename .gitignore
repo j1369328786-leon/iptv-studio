@@ -1,0 +1,19 @@
+# 私有凭据与账号清单，禁止入库
+config/secret.py
+/etc/
+*.secret
+/tmp/
+
+# 账号专属数据（频道/通道码/播放列表）
+*.m3u
+*.m3u8
+data/
+channels*json
+live-channels*.json
+recall_master*.json
+shift_map*.json
+shiftnum*.json
+*.bak
+*.bak-*
+*.orig
+__pycache__/

@@ -1,0 +1,54 @@
+#!/usr/bin/python3
+# -*- coding: utf-8 -*-
+# 界面开关：/cgi-bin/uictl          读
+#            /cgi-bin/uictl?recallnav=1|0   写「首页(直播页)显示回看」
+import os, sys, json, urllib.parse
+
+CFG = "/etc/iptv_studio/ui.json"
+DEF = {"recallnav": False}
+
+
+def load():
+    try:
+        d = json.load(open(CFG, encoding="utf-8"))
+        if isinstance(d, dict):
+            out = dict(DEF)
+            out.update(d)
+            return out
+    except Exception:
+        pass
+    return dict(DEF)
+
+
+def save(d):
+    tmp = CFG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f)
+    os.replace(tmp, CFG)
+
+
+def out(obj):
+    body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    head = ("Content-Type: application/json; charset=utf-8\r\n"
+            "Cache-Control: no-store\r\n"
+            "Content-Length: %d\r\n\r\n" % len(body)).encode("utf-8")
+    sys.stdout.buffer.write(head + body)
+    sys.stdout.buffer.flush()
+
+
+def main():
+    q = urllib.parse.parse_qs(os.environ.get("QUERY_STRING", "") or "")
+    cfg = load()
+    if "recallnav" in q:
+        v = (q["recallnav"] or ["0"])[0]
+        cfg["recallnav"] = v in ("1", "true", "on")
+        try:
+            save(cfg)
+        except Exception as e:
+            out({"ok": False, "msg": "写入失败：%s" % e})
+            return
+    out({"ok": True, "recallnav": bool(cfg.get("recallnav"))})
+
+
+if __name__ == "__main__":
+    main()
