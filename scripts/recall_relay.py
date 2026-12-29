@@ -30,7 +30,7 @@ try:
 except Exception:
     _SEC = {}
 USERID = os.environ.get("IPTV_USERID") or _SEC.get("USERID") or ""
-DEVTYPE = os.environ.get("IPTV_DEVTYPE") or _SEC.get("DEVTYPE") or "EC6110T_bjjdx"
+DEVTYPE = os.environ.get("IPTV_DEVTYPE") or _SEC.get("DEVTYPE") or "EC6110T_example"
 AUTHINFO = os.environ.get("IPTV_AUTHINFO") or _SEC.get("AUTHINFO") or ""
 PLTV_TOKEN = os.environ.get("PLTV_TOKEN") or _SEC.get("PLTV_TOKEN") or ""
 if not AUTHINFO:
