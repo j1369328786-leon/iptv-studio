@@ -38,6 +38,7 @@ udpxy / rtp2httpd  ── 4022 端口，ests 单路干净 TS
 | `cgi-bin/` | uhttpd CGI：`shift` / `shiftrecall` / `recalllast` / `recall` / `recallctl` / `iptvctl` / `ts` / `shiftnum` / `shiftlist` / `udxstat` / `uictl` |
 | `scripts/` | Python 取流与服务：`shift_recall.py`、`recall_last.py`、`recall_relay.py`、`shift_relay.py`、`recall_ctl.py`、`ts-hub.py`、`tsafix.py` |
 | `config/` | `secret.example.py`（凭据模板）、`config.example.py`（站点常量） |
+| `epg/` | 节目单流水线：5 个数据源的抓取/合并/打包脚本 + 静态兜底表，详见 `epg/README.md` |
 | `docs/` | 部署与运维说明 |
 
 ## 部署要点

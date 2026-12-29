@@ -17,3 +17,16 @@ shiftnum*.json
 *.bak-*
 *.orig
 __pycache__/
+
+# EPG 运行时产物（由 refresh-epg.sh 生成，不入库）
+epg/codes.txt
+epg/epgblob.txt
+epg/epg_operator.xml
+epg/epg_public.xml
+epg/epg_step1.xml
+epg/epg_final.xml
+epg/epg_aux.xml
+epg/epg_replay.xml
+epg/epg-pack.json
+epg/recall-channels.json
+epg/*.bak-*
