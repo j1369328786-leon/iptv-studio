@@ -16,7 +16,7 @@ cp   scripts/*      /usr/bin/      && chmod 755 /usr/bin/*.py
 cat > /etc/iptv_studio/secret.py <<'P'
 USERID = "..."
 AUTHINFO = "..."
-PLTV_TOKEN = "..."
+PLTV_TOKEN = "wh7f454c46tw2995819673_-1222944756"   # 运营商公共固定串，真值可直接用
 P
 chmod 600 /etc/iptv_studio/secret.py
 ```

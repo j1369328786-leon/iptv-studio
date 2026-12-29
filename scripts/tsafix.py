@@ -19,7 +19,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-UPSTREAM = ("192.168.66.2", 4022)
+UPSTREAM = ("192.168.1.2", 4022)
 FFMPEG = sys.argv[2] if len(sys.argv) > 2 else "/usr/bin/ffmpeg"
 LISTEN = ("0.0.0.0", int(sys.argv[1]) if len(sys.argv) > 1 else 4027)
 AUDIO_TYPES = {0x81, 0x87, 0x06, 0x04, 0x03}

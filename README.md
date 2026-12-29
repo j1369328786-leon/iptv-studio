@@ -45,7 +45,7 @@ udpxy / rtp2httpd  ── 4022 端口，ests 单路干净 TS
 
 1. `www/*` → `/www/iptv/`，`cgi-bin/*` → `/www/cgi-bin/`（`chmod 755`）
 2. `scripts/*` → `/usr/bin/`（`chmod 755`）
-3. 写 `/etc/iptv_studio/secret.py`（照 `config/secret.example.py` 填 `USERID` / `AUTHINFO` / `PLTV_TOKEN`）
+3. 写 `/etc/iptv_studio/secret.py`（照 `config/secret.example.py` 填）：`USERID` / `DEVTYPE` / `AUTHINFO` 必须换成你自己账号的值；`PLTV_TOKEN` 是运营商公共固定串，模板里已给真值可直接用
 4. 频道清单放 `/www/iptv/live-channels.json`、`/etc/iptv_studio/recall_master.json`
 5. uhttpd 需允许 CGI 执行；`net.core.rmem_max` 建议 ≥ 8MB
 
@@ -62,7 +62,7 @@ udpxy / rtp2httpd  ── 4022 端口，ests 单路干净 TS
 `full.m3u` 里的条目都是本机包装地址（udpxy 转封装 / 自家 CGI），原始地址由 `rawurl` 实时给出：
 
 ```sh
-curl -s 'http://192.168.66.2/cgi-bin/rawurl?code=<频道码>&off=600'
+curl -s 'http://192.168.1.2/cgi-bin/rawurl?code=<频道码>&off=600'
 ```
 
 返回三样：

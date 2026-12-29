@@ -11,7 +11,7 @@ import json, re
 LIVE = "/www/iptv/live-channels.json"
 RECALL = "/etc/iptv_studio/recall_master.json"
 OUT = "/www/iptv/full.m3u"
-BASE = "http://192.168.66.2"
+BASE = "http://192.168.1.2"
 
 live = json.load(open(LIVE, encoding="utf-8"))
 recall = json.load(open(RECALL, encoding="utf-8"))
