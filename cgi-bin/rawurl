@@ -1,0 +1,4 @@
+#!/bin/sh
+echo "Content-Type: application/json; charset=utf-8"
+echo ""
+exec /usr/bin/python3 /usr/bin/raw_url.py "$QUERY_STRING"
