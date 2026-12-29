@@ -58,12 +58,26 @@ def pick_cid(code, target, per_day=4):
     return out
 
 
-def main():
-    code = sys.argv[1].strip() if len(sys.argv) > 1 else ""
+def _parse(argv):
+    """支持两种调用：raw_url.py <code> [off]  或  raw_url.py "code=..&off=.."（CGI 传 QUERY_STRING）"""
+    q = argv[1].strip() if len(argv) > 1 else ""
+    if "=" in q:
+        import urllib.parse
+        d = urllib.parse.parse_qs(q)
+        code = (d.get("code") or [""])[0].strip()
+        offs = (d.get("off") or ["600"])[0]
+    else:
+        code = q
+        offs = argv[2] if len(argv) > 2 else "600"
     try:
-        off = max(0, min(7200, int(float(sys.argv[2])))) if len(sys.argv) > 2 else 600
+        off = max(0, min(7200, int(float(offs))))
     except Exception:
         off = 600
+    return code, off
+
+
+def main():
+    code, off = _parse(sys.argv)
     if not code or not code.isdigit():
         print(json.dumps({"ok": False, "msg": "code 必须是数字"}, ensure_ascii=False))
         return
