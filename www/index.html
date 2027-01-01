@@ -177,12 +177,12 @@ function render() {
     wrap.className = 'list';
     groups[g].forEach(function (c) {
       var d = document.createElement('div');
-      var hs = health[c.key];
-      var nofeed = hs && hs.ok === 0 && hs.d === 'nofeed';
-      var bad = hs && hs.ok === 0 && !nofeed;
+      var hv = hstate(c.key);
+      var bad = hv.state === 'bad';
+      var stale = hv.state === 'stale' || hv.state === 'oldfail';
       d.className = 'item' + (c.disabled ? ' off' : '') + (bad ? ' dead' : '');
-      d.title = hs ? hs.ok ? 'TS 校验通过' : nofeed ? '未测到数据，以实际播放为准' : '异常：' + worth(hs.d) : '';
-      var tag = (bad ? '<span class="badge">异常</span>' : '') + (c.sdDup ? '<span class="badge sd">标清</span>' : '');
+      d.title = hv.title;
+      var tag = (bad ? '<span class="badge">异常</span>' : '') + (stale ? '<span class="badge warn">' + (hv.state === 'stale' ? '待测' : '可疑') + '</span>' : '') + (c.sdDup ? '<span class="badge sd">标清</span>' : '');
       d.innerHTML = '<input type="checkbox" ' + (c.disabled ? '' : 'checked') + '><span class="no">' + parseInt(c.num) + '</span><span class="nm">' + LG(c.name) + c.name + '</span>' + tag;
       var cb = d.querySelector('input');
       d.addEventListener('click', function (e) {
@@ -276,17 +276,50 @@ var REASON = {
 var worth = function worth(k) {
   return REASON[k] || k;
 };
+// —— 校验时效（2027-01-02）——
+// 每条结果带 t（本次校验时间）。过了有效期就不再当成"现在健康"：
+// 通过的有效 24 小时，异常的有效 2 小时，超期转成"待测/可疑"并显示多久前。
+var OK_TTL = 24 * 3600,
+  BAD_TTL = 2 * 3600;
+function ageText(a) {
+  if (a === null || a === undefined) return '';
+  if (a < 90) return '刚刚';
+  if (a < 3600) return Math.round(a / 60) + ' 分钟前';
+  if (a < 86400) return (a < 7200 ? (a / 3600).toFixed(1) : Math.round(a / 3600)) + ' 小时前';
+  return Math.round(a / 86400) + ' 天前';
+}
+function hstate(key) {
+  var hs = health[key];
+  if (!hs) return { state: 'unknown', title: '未测过：点「检测源」，或等有人播放后自动积累证据' };
+  var t = hs.t || healthTs || 0;
+  var age = t ? Date.now() / 1000 - t : null;
+  var at = ageText(age);
+  var tail = at ? '｜' + at : '';
+  if (hs.ok === 1) {
+    if (age !== null && age > OK_TTL) return { state: 'stale', title: '上次通过于' + at + '，已过期，建议重新检测' };
+    return { state: 'ok', title: 'TS 校验通过' + tail };
+  }
+  if (hs.d === 'nofeed') return { state: 'nofeed', title: '未测到数据，以实际播放为准' + tail };
+  if (age !== null && age > BAD_TTL) return { state: 'oldfail', title: '上次异常：' + worth(hs.d) + tail };
+  return { state: 'bad', title: '异常：' + worth(hs.d) + tail };
+}
 function healthText() {
   if (!healthTs) return '';
-  var ks = Object.keys(health);
-  var bad = ks.filter(function (k) {
-    return health[k].ok === 0 && health[k].d !== 'nofeed';
-  }).length;
-  var nf = ks.filter(function (k) {
-    return health[k].ok === 0 && health[k].d === 'nofeed';
-  }).length;
+  var ks = Object.keys(health),
+    ok = 0,
+    bad = 0,
+    stale = 0,
+    nf = 0;
+  ks.forEach(function (k) {
+    var s = hstate(k).state;
+    if (s === 'ok') ok++;else if (s === 'bad' || s === 'oldfail') bad++;else if (s === 'stale') stale++;else nf++;
+  });
   var t = new Date(healthTs * 1000);
-  return ' ｜ 校验异常 ' + bad + ' 个（' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + '）';
+  var hhmm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  var parts = ['正常 ' + ok];
+  if (bad) parts.push('异常 ' + bad);
+  if (stale + nf) parts.push('待测 ' + (stale + nf));
+  return ' ｜ 校验 ' + hhmm + '：' + parts.join('，') + ' 个';
 }
 function pollHealth() {
   return _pollHealth.apply(this, arguments);

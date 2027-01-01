@@ -1,0 +1,28 @@
+
+#!/bin/sh
+OUT=/www/iptv/health.json
+RUN=/tmp/iptv_check.running
+
+case "$QUERY_STRING" in
+  action=run)
+    ( /usr/bin/iptv_check.sh >/dev/null 2>&1 & )
+    printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n{"started":true}\n'
+    ;;
+  action=status)
+    printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+    if [ -f "$RUN" ]; then
+      printf '{"running":true'
+      [ -f "$OUT" ] && printf ',"last":%s' "$(cat $OUT)"
+      printf '}\n'
+    else
+      if [ -f "$OUT" ]; then
+        cat "$OUT"
+      else
+        printf '{"running":false,"results":{}}\n'
+      fi
+    fi
+    ;;
+  *)
+    printf 'Content-Type: application/json\r\n\r\n{"ok":false}\n'
+    ;;
+esac

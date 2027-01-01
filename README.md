@@ -36,8 +36,8 @@ udpxy / rtp2httpd  ── 4022 端口，ests 单路干净 TS
 | 路径 | 说明 |
 |---|---|
 | `www/` | 前端静态页：`live.html`（直播+时移+回看）、`index.html`（直播管理）、`recall.html`（回看页）、`manual.md`（链接手册） |
-| `cgi-bin/` | uhttpd CGI：`shift` / `shiftrecall` / `recalllast` / `recall` / `recallctl` / `iptvctl` / `ts` / `shiftnum` / `shiftlist` / `udxstat` / `uictl` |
-| `scripts/` | Python 取流与服务：`shift_recall.py`、`recall_last.py`、`recall_relay.py`、`shift_relay.py`、`recall_ctl.py`、`ts-hub.py`、`tsafix.py` |
+| `cgi-bin/` | uhttpd CGI：`shift` / `shiftrecall` / `recalllast` / `recall` / `recallctl` / `iptvctl` / `ts` / `shiftnum` / `shiftlist` / `udxstat` / `uictl` / `iptvcheck`（检测源：逐台取流校验） |
+| `scripts/` | Python 取流与服务：`shift_recall.py`、`recall_last.py`、`recall_relay.py`、`shift_relay.py`、`recall_ctl.py`、`ts-hub.py`、`tsafix.py`、`iptv_check.sh`（频道校验）、`iptv_tscheck.lua`（TS 校验器）、`iptv-health.py`（rtp2httpd 零探测体检） |
 | `config/` | `secret.example.py`（凭据模板）、`config.example.py`（站点常量） |
 | `epg/` | 节目单流水线：5 个数据源的抓取/合并/打包脚本 + 静态兜底表，详见 `epg/README.md` |
 | `docs/` | 部署与运维说明 |

@@ -9,6 +9,7 @@ config/secret.py
 *.m3u8
 data/
 channels*json
+health*.json
 live-channels*.json
 recall_master*.json
 shift_map*.json
