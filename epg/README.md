@@ -1,19 +1,21 @@
 # 节目单（EPG）流水线
 
-北京电信 IPTV 环境下，每天凌晨自动从多个源抓节目单，合成一份 XMLTV 给前端用。
+运营商 IPTV 环境下，每天凌晨自动从多个源抓节目单，合成一份 XMLTV 给前端用。
 主入口是 `refresh-epg.sh`，由 cron 每天 4:20 触发：
 
 ```sh
 20 4 * * * /root/epg/refresh-epg.sh >/dev/null 2>&1
 ```
 
+> 下文出现的门户主机、专网段、网关均为**通用占位**，真实值由当地运营商下发，请自行替换。
+
 ## 五个数据源与合成顺序
 
 ```
-① 运营商门户 10.1.65.43        fetch-portal-epg.py → epg-from-portal.py
+① 运营商门户 <门户主机>        fetch-portal-epg.py → epg-from-portal.py
                                  ↓ epg_operator.xml（XMLTV）
 ② 公开源 51zmt / 112114        public-epg.py
-   （经本机 mihomo 127.0.0.1:7890）  ↓ epg_public.xml
+   （经本机代理 127.0.0.1:7890）  ↓ epg_public.xml
                                  ↓ merge-epg.py  运营商优先，公开源补缺口
                                  ↓ epg_step1.xml
 ③ 本地静态兜底                 epg-fallback.xml（本仓库自带）
@@ -69,7 +71,7 @@
 ```sh
 mkdir -p /root/epg && cp epg/*.py epg/*.sh epg/epg-fallback.xml /root/epg/
 chmod 755 /root/epg/*.py /root/epg/*.sh
-# 公开类源走本机代理，需 mihomo/代理在 127.0.0.1:7890 监听
+# 公开类源走本机代理，需代理在 127.0.0.1:7890 监听
 crontab -e   # 加：20 4 * * * /root/epg/refresh-epg.sh >/dev/null 2>&1
 ```
 
@@ -77,9 +79,9 @@ crontab -e   # 加：20 4 * * * /root/epg/refresh-epg.sh >/dev/null 2>&1
 
 ## 已知边界
 
-- 区级台（房山电视台 301、北京朝阳 302）在运营商 schedules 接口、51zmt、112114、wwwsta
+- 区级台（如 <区级台> 301/302）在运营商 schedules 接口、51zmt、112114、wwwsta
   **四个源都查不到**，本以为可以在网上补，实际情况是没有；这几个台保持“暂无节目单”。
-  运营商节目单接口对这两个 code 在任何日期、任何命名下都返 404，不是解析问题。
-- `10.1.0.0/16` 路由在脚本开头临时插入（`ip route add ... via 10.137.128.1 dev eth2`），
+  运营商节目单接口对这类 code 在任何日期、任何命名下都返 404，不是解析问题。
+- `<运营商专网段>` 路由在脚本开头临时插入（`ip route add ... via <专网网关> dev eth2`），
   这是 IPTV 专网段；路由器重启后由脚本自己补回。
-- 公开类源全走本机 mihomo 的 7890，因为 epg.112114.xyz / epg.wwwsta.com 对大陆以外 IP 有过拦截记录。
+- 公开类源全走本机代理的 7890，因为 epg.112114.xyz / epg.wwwsta.com 对大陆以外 IP 有过拦截记录。
